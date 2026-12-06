@@ -605,6 +605,24 @@ PIXEL_ON equ 0x0F
     mov [chip8_index], ax
     jmp .done
 
+.op_FX33:
+    mov di, [chip8_index]
+    add di, chip8_memory
+
+    mov al, [chip8_registers + bx]
+    xor ah, ah
+    mov cl, 100
+    div cl
+    mov [di], al
+
+    mov al, ah
+    xor ah, ah
+    mov cl, 10
+    div cl
+    mov [di + 1], al ; chip8_memory[chip8_index + 1] = al
+    mov [di + 2], ah ; chip8_memory[chip8_index + 2] = ah
+    jmp .done
+
 .done:
     popa
     ret
