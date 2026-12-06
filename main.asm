@@ -254,6 +254,9 @@ process_opcode:
     cmp ah, 0x07
     je .op_7XNN
 
+    cmp ah, 0x08
+    je .op_8XYN
+
     cmp ah, 0x09
     je .op_9XY0
 
@@ -349,6 +352,100 @@ process_opcode:
 .op_7XNN:
     add [chip8_registers + bx], al
     jmp .done
+
+
+.op_8XYN:
+    mov dl, al
+    and dl, 0x0F
+
+    mov cl, al
+    shr cl, 4
+    xor ch, ch
+    mov si, cx
+
+    mov al, [chip8_registers + bx] ; AL = Vx
+    mov ah, [chip8_registers + si] ; AH = Vy
+
+    cmp dl, 0x00
+    je .op_8XY0
+    cmp dl, 0x01
+    je .op_8XY1
+    cmp dl, 0x02
+    je .op_8XY2
+    cmp dl, 0x03
+    je .op_8XY3
+    cmp dl, 0x04
+    je .op_8XY4
+    cmp dl, 0x05
+    je .op_8XY5
+    cmp dl, 0x06
+    je .op_8XY6
+    cmp dl, 0x07
+    je .op_8XY7
+    cmp dl, 0x0E
+    je .op_8XYE
+
+    jmp .done
+
+.op_8XY0:
+    mov [chip8_registers + bx], ah
+    jmp .done
+
+.op_8XY1:
+    or al, ah
+    mov [chip8_registers + bx], al
+    jmp .done
+
+.op_8XY2:
+    and al, ah
+    mov [chip8_registers + bx], al
+    jmp .done
+
+.op_8XY3:
+    xor al, ah
+    mov [chip8_registers + bx], al
+    jmp .done
+
+.op_8XY4:
+    add al, ah
+    mov [chip8_registers + bx], al
+    mov byte [chip8_registers + 0x0F], 0
+    jnc .done
+    mov byte [chip8_registers + 0x0F], 1
+    jmp .done
+
+.op_8XY5:
+    sub al, ah
+    mov [chip8_registers + bx], al
+    mov byte [chip8_registers + 0x0F], 1
+    jnc .done
+    mov byte [chip8_registers + 0x0F], 0
+    jmp .done
+
+.op_8XY6:
+    shr al, 1
+    mov [chip8_registers + bx], al
+    mov byte [chip8_registers + 0x0F], 0
+    jnc .done
+    mov byte [chip8_registers + 0x0F], 1
+    jmp .done
+
+.op_8XY7:
+    sub ah, al
+    mov [chip8_registers + bx], ah
+    mov byte [chip8_registers + 0x0F], 1
+    jnc .done
+    mov byte [chip8_registers + 0x0F], 0
+    jmp .done
+
+.op_8XYE:
+    shl al, 1
+    mov [chip8_registers + bx], al
+    mov byte [chip8_registers + 0x0F], 0
+    jnc .done
+    mov byte [chip8_registers + 0x0F], 1
+    jmp .done
+
 
 .op_ANNN:
     mov [chip8_index], dx
