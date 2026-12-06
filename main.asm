@@ -584,8 +584,16 @@ PIXEL_ON equ 0x0F
     jmp .done
 
 .op_FXXX:
+    cmp al, 0x1E
+    je .op_FX1E
     cmp al, 0x29
     je .op_FX29
+    jmp .done
+
+.op_FX1E:
+    mov al, [chip8_registers + bx]
+    xor ah, ah
+    add [chip8_index], ax
     jmp .done
 
 .op_FX29:
