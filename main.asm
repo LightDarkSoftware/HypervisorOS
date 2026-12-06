@@ -64,6 +64,8 @@ org 0x7E00
     mov al, 0x03
     int 0x10
 
+; On 06/12/2026, add OPCODES 8xxx, CXNN (Will need time.)
+
 chip8_emulator:
 
     ; Clear 16^3 (4096) bytes of memory at 0x9000
@@ -183,6 +185,8 @@ chip8_program:
 ; [?] video
 ; [-] opcode
 
+chip8_keypad db 16 dup(0)
+
 chip8_memory = 0x9000
 opcode dw 0x0000
 chip8_pc dw 0x0200
@@ -250,7 +254,14 @@ process_opcode:
     cmp ah, 0x07
     je .op_7XNN
 
-    ; compare DXYN and FX29 or FXXX
+    cmp ah, 0x09
+    je .op_9XY0
+
+    cmp ah, 0x0A
+    je .op_ANNN
+    cmp ah, 0x0B
+    je .op_BNNN
+
     cmp ah, 0x0D
     je .op_DXYN
 
@@ -337,6 +348,34 @@ process_opcode:
 
 .op_7XNN:
     add [chip8_registers + bx], al
+    jmp .done
+
+.op_ANNN:
+    mov [chip8_index], dx
+    jmp .done
+
+.op_BNNN:
+    xor bx, bx
+    mov bl, [chip8_registers]
+    add dx, bx
+
+    mov [chip8_pc], dx
+    jmp .done
+
+.op_9XY0:
+    mov al, [chip8_registers + bx]
+    mov dx, [opcode]
+    shr dx, 4
+    and dx, 0x000F
+
+    push bx
+    mov bx, dx
+    mov dl, [chip8_registers + bx]
+    pop bx
+
+    cmp al, dl
+    je .done
+    add word [chip8_pc], 2
     jmp .done
 
 VIDEO_WIDTH equ 64
