@@ -626,6 +626,10 @@ PIXEL_ON equ 0x0F
     je .op_FX29
     cmp al, 0x33
     je .op_FX33
+    cmp al, 0x55
+    je .op_FX55
+    cmp al, 0x65
+    je .op_FX65
     jmp .done
 
 .op_FX07:
@@ -674,6 +678,32 @@ PIXEL_ON equ 0x0F
     div cl
     mov [di + 1], al ; chip8_memory[chip8_index + 1] = al
     mov [di + 2], ah ; chip8_memory[chip8_index + 2] = ah
+    jmp .done
+
+.op_FX55:
+    mov di, [chip8_index]
+    add di, chip8_memory
+    xor cx, cx
+    mov cl, bl
+    inc cx
+    mov si, chip8_registers
+.fx55_loop:
+    lodsb
+    stosb
+    loop .fx55_loop
+    jmp .done
+
+.op_FX65:
+    mov si, [chip8_index]
+    add si, chip8_memory
+    xor cx, cx
+    mov cl, bl
+    inc cx
+    mov di, chip8_registers
+.fx65_loop:
+    lodsb
+    stosb
+    loop .fx65_loop
     jmp .done
 
 .done:
