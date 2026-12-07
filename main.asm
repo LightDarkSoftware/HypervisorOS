@@ -64,8 +64,7 @@ org 0x7E00
     mov al, 0x03
     int 0x10
 
-; add CXNN (Will need time.)
-; add keyboard input
+    jmp main
 
 chip8_emulator:
 
@@ -191,7 +190,7 @@ chip8_emulator:
 
 ; CHIP-8 test program
 chip8_program:
-    file "Pong.ch8"
+    file "pong.ch8"
 .end:
 
 ; [-] 16 general purpose registers
@@ -289,6 +288,9 @@ process_opcode:
     je .op_ANNN
     cmp ah, 0x0B
     je .op_BNNN
+
+    cmp ah, 0x0C
+    je .op_CXNN
 
     cmp ah, 0x0D
     je .op_DXYN
@@ -498,6 +500,21 @@ process_opcode:
     cmp al, dl
     je .done
     add word [chip8_pc], 2
+    jmp .done
+
+.random_seed dw 0x0000
+
+.op_CXNN:
+    mov ax, [.random_seed]
+    mov dx, 25173
+    mul dx
+    add ax, 13849
+    mov [.random_seed], ax
+
+    mov dx, [opcode]
+    and ah, dl
+    mov [chip8_registers + bx], ah
+
     jmp .done
 
 VIDEO_WIDTH equ 64
@@ -718,6 +735,11 @@ shell:
     call get_string
 
     mov si, buffer
+    mov di, command_chip8
+    call compare_string
+    jc chip8_emulator
+
+    mov si, buffer
     mov di, command_clear
     call compare_string
     jc clear_screen
@@ -908,10 +930,11 @@ compare_string:
     stc
     ret
 
-string db "LightDark HypervisorOS I", 0x0D, 0x0A, 0
+string db "HypervisorOS I", 0x0D, 0x0A, 0
 prompt db "@ ", 0
 
 command_not_found db "Command invalid.", 0x0D, 0x0A, 0
+command_chip8 db "chip8", 0
 command_clear db "clear", 0
 command_reboot db "reboot", 0
 command_sinfo db "sinfo", 0
