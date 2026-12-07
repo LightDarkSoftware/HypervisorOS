@@ -199,8 +199,8 @@ chip8_program:
 ; [-] program counter
 ; [-] stack
 ; [-] stack pointer
-; [ ] delay timer
-; [ ] sound timer
+; [-] delay timer
+; [-] sound timer
 ; [ ] keypad
 ; [-] video
 ; [-] opcode
@@ -264,41 +264,30 @@ process_opcode:
     je .op_1NNN
     cmp ah, 0x02
     je .op_2NNN
-
     cmp ah, 0x03
     je .op_3XNN
     cmp ah, 0x04
     je .op_4XNN
-
     cmp ah, 0x05
     je .op_5XY0
-
     cmp ah, 0x06
     je .op_6XNN
     cmp ah, 0x07
     je .op_7XNN
-
     cmp ah, 0x08
     je .op_8XYN
-
     cmp ah, 0x09
     je .op_9XY0
-
     cmp ah, 0x0A
     je .op_ANNN
     cmp ah, 0x0B
     je .op_BNNN
-
     cmp ah, 0x0C
     je .op_CXNN
-
     cmp ah, 0x0D
     je .op_DXYN
-
     cmp ah, 0x0F
     je .op_FXXX
-
-    jmp .done
 
     jmp .done
 
@@ -473,19 +462,6 @@ process_opcode:
     mov byte [chip8_registers + 0x0F], 1
     jmp .done
 
-
-.op_ANNN:
-    mov [chip8_index], dx
-    jmp .done
-
-.op_BNNN:
-    xor bx, bx
-    mov bl, [chip8_registers]
-    add dx, bx
-
-    mov [chip8_pc], dx
-    jmp .done
-
 .op_9XY0:
     mov al, [chip8_registers + bx]
     mov dx, [opcode]
@@ -500,6 +476,18 @@ process_opcode:
     cmp al, dl
     je .done
     add word [chip8_pc], 2
+    jmp .done
+
+.op_ANNN:
+    mov [chip8_index], dx
+    jmp .done
+
+.op_BNNN:
+    xor bx, bx
+    mov bl, [chip8_registers]
+    add dx, bx
+
+    mov [chip8_pc], dx
     jmp .done
 
 .random_seed dw 0x0000
