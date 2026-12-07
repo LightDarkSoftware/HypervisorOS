@@ -95,10 +95,21 @@ chip8_emulator:
     mov ax, 0x0013
     int 0x10
 
-.chip8_timer:
+    ; Reprogram PIT to run at 60hz
+    cli
+    mov al, 0x36
+    out 0x43, al
+    mov ax, 19886
+    out 0x40, al
+    mov al, ah
+    out 0x40, al
+    sti
+
+.emulation_loop:
+.wait_tick:
     mov ax, [0x046C]
     cmp ax, [last_bios_tick]
-    je .keyboard_input
+    je .wait_tick
     mov [last_bios_tick], ax
 
     cmp byte [chip8_delay_timer], 0
@@ -114,7 +125,7 @@ chip8_emulator:
     ; If no keyboard input, step CPU
     mov ah, 0x01
     int 0x16
-    jz .emulation_loop
+    jz .run_cpu
 
     ; ESC to power off VM
     mov ah, 0x00
@@ -122,7 +133,10 @@ chip8_emulator:
     cmp al, 0x1B
     je .done
 
-.emulation_loop:
+.run_cpu:
+    mov cx, 10
+.cpu_step:
+    push cx
 
     ; Get program counter and opcode (AX). Swap endianness
     mov si, [chip8_pc]
@@ -137,9 +151,21 @@ chip8_emulator:
     mov [opcode], ax
     call process_opcode
 
-    jmp .chip8_timer
+    pop cx
+    loop .cpu_step
+    jmp .emulation_loop
 
 .done:
+    ; Reset PIT
+    cli
+    mov al, 0x36
+    out 0x43, al
+    xor al, al
+    out 0x40, al
+    mov al, ah
+    out 0x40, al
+    sti
+
     mov ah, 0x00
     mov al, 0x03
     int 0x10
@@ -165,28 +191,7 @@ chip8_emulator:
 
 ; CHIP-8 test program
 chip8_program:
-    dw 0xE000
-    dw 0x0F61
-    dw 0x0060
-    dw 0x2222
-    dw 0x0160
-    dw 0x2222
-    dw 0x0260
-    dw 0x2222
-    dw 0x0360
-    dw 0x2222
-    dw 0x0460
-    dw 0x2222
-    dw 0x0560
-    dw 0x2222
-    dw 0x0660
-    dw 0x2222
-    dw 0x2012
-    dw 0x0D62
-    dw 0x29F0
-    dw 0x25D1
-    dw 0x0571
-    dw 0xEE00
+    file "Pong.ch8"
 .end:
 
 ; [-] 16 general purpose registers
@@ -198,7 +203,7 @@ chip8_program:
 ; [ ] delay timer
 ; [ ] sound timer
 ; [ ] keypad
-; [?] video
+; [-] video
 ; [-] opcode
 
 chip8_keypad db 16 dup(0)
@@ -614,6 +619,8 @@ PIXEL_ON equ 0x0F
     je .op_FX1E
     cmp al, 0x29
     je .op_FX29
+    cmp al, 0x33
+    je .op_FX33
     jmp .done
 
 .op_FX07:
