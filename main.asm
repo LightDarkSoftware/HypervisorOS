@@ -18,7 +18,7 @@ start:
 
 read_disk:
     mov ah, 0x02
-    mov al, 0x04
+    mov al, 0x05
     mov ch, 0x00
     mov cl, 0x02
     mov dh, 0x00
@@ -64,7 +64,8 @@ org 0x7E00
     mov al, 0x03
     int 0x10
 
-; On 06/12/2026, add OPCODES 8xxx, CXNN (Will need time.)
+; add CXNN (Will need time.)
+; add keyboard input
 
 chip8_emulator:
 
@@ -94,6 +95,21 @@ chip8_emulator:
     mov ax, 0x0013
     int 0x10
 
+.chip8_timer:
+    mov ax, [0x046C]
+    cmp ax, [last_bios_tick]
+    je .keyboard_input
+    mov [last_bios_tick], ax
+
+    cmp byte [chip8_delay_timer], 0
+    je .check_sound_timer
+    dec byte [chip8_delay_timer]
+
+.check_sound_timer:
+    cmp byte [chip8_sound_timer], 0
+    je .keyboard_input
+    dec byte [chip8_sound_timer]
+
 .keyboard_input:
     ; If no keyboard input, step CPU
     mov ah, 0x01
@@ -121,7 +137,7 @@ chip8_emulator:
     mov [opcode], ax
     call process_opcode
 
-    jmp .keyboard_input
+    jmp .chip8_timer
 
 .done:
     mov ah, 0x00
@@ -189,12 +205,16 @@ chip8_keypad db 16 dup(0)
 
 chip8_memory = 0x9000
 opcode dw 0x0000
-chip8_pc dw 0x0200
+chip8_pc dw 0x0000
 chip8_index dw 0x0000
 chip8_sp db 0x00
 chip8_stack dw 16 dup(0)
+chip8_delay_timer db 0x00
+chip8_sound_timer db 0x00
 chip8_registers db 16 dup(0)
 db 0
+
+last_bios_tick dw 0x0000
 
 chip8_fontset:
     db 0xF0, 0x90, 0x90, 0x90, 0xF0 ; 0
@@ -584,10 +604,31 @@ PIXEL_ON equ 0x0F
     jmp .done
 
 .op_FXXX:
+    cmp al, 0x07
+    je .op_FX07
+    cmp al, 0x15
+    je .op_FX15
+    cmp al, 0x18
+    je .op_FX18
     cmp al, 0x1E
     je .op_FX1E
     cmp al, 0x29
     je .op_FX29
+    jmp .done
+
+.op_FX07:
+    mov al, [chip8_delay_timer]
+    mov [chip8_registers + bx], al
+    jmp .done
+
+.op_FX15:
+    mov al, [chip8_registers + bx]
+    mov [chip8_delay_timer], al
+    jmp .done
+
+.op_FX18:
+    mov al, [chip8_registers + bx]
+    mov [chip8_sound_timer], al
     jmp .done
 
 .op_FX1E:
@@ -879,4 +920,4 @@ kb_suffix db " KB", 0
 
 buffer db 64 dup(0)
 
-times 512 * 4 - ($-$$) db 0
+times 512 * 5 - ($-$$) db 0
